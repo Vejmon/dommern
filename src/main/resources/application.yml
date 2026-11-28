@@ -51,6 +51,7 @@ logging:
     root: INFO
 pico:
   picotool: /home/linuxbrew/.linuxbrew/bin/picotool
+  uf2location: src/main/resources/public/pico/lanesniffer.uf2
 
 ---
 spring:

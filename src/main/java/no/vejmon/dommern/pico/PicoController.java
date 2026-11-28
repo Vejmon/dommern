@@ -32,8 +32,9 @@ public class PicoController {
         return "starting";
     }
 
-    @GetMapping("/listen")
-    public @ResponseBody void listen() {
-        picoService.listen();
+    @GetMapping("/flash")
+    public @ResponseBody void flash() throws IOException, InterruptedException {
+        picoService.flash();
     }
+
 }

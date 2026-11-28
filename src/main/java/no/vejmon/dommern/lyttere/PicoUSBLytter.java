@@ -8,6 +8,7 @@ import no.vejmon.dommern.bane.BaneType;
 import no.vejmon.dommern.bane.runde.MinimalRunde;
 import no.vejmon.dommern.judge.NyRundeEvent;
 import no.vejmon.dommern.pico.PicoService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
@@ -25,6 +26,8 @@ public class PicoUSBLytter implements Lytter {
     private final PicoService picoService;
     private final List<BaneType> baneList;
     private final ApplicationEventPublisher publisher;
+    @Value("${pico.uf2location:}")
+    private String uf2Location;
 
 
     public PicoUSBLytter(PicoService picoService, List<BaneType> baneList, ApplicationEventPublisher publisher) {
@@ -37,7 +40,10 @@ public class PicoUSBLytter implements Lytter {
     public void init(){
         try {
             log.info("Attempting to restart pico");
-            picoService.restart();
+            if (uf2Location.isBlank())
+                picoService.restart();
+            else
+                picoService.flash();
 
             log.info("Attaching listener");
             listen();

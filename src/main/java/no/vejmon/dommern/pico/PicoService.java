@@ -17,10 +17,14 @@ public class PicoService {
 
     @Value("${pico.picotool:}")
     private String picotoolBin;
+    @Value("${pico.uf2location:}")
+    private String uf2Location;
+    private List<String> flashCommand;
     private List<String> picotoolForce;
 
     @PostConstruct
     public void init() {
+        flashCommand = new ArrayList<>(List.of(picotoolBin, "load", "-x", uf2Location));
         picotoolForce = new ArrayList<>(List.of(picotoolBin, "reboot", "-f"));
     }
 
@@ -28,7 +32,7 @@ public class PicoService {
         try {
             stop();
         } catch (Exception e) {
-            log.info("stop failed");
+            log.info("stop failed during restart");
         }
         TimeUnit.SECONDS.sleep(2);
         start();
@@ -36,7 +40,7 @@ public class PicoService {
     }
 
     public void start() throws IOException, InterruptedException {
-        // setClock();
+        // setClock(); TODO: attempt to implement sollution with only machine clock from pico2
         ArrayList<String> command = new ArrayList<>(picotoolForce);
         command.addLast("-a"); // a for application mode
         Process p = new ProcessBuilder(command)
@@ -61,25 +65,21 @@ public class PicoService {
         }
     }
 
-    public void listen(){
-        SerialPort port = findPicoPort();
-        port.setBaudRate(115200);          // Pico default
-        port.setNumDataBits(8);
-        port.setNumStopBits(SerialPort.ONE_STOP_BIT);
-        port.setParity(SerialPort.NO_PARITY);
-        port.openPort();
-
-        // Read continuously
-        byte[] buffer = new byte[1024];
-        while (port.isOpen()) {
-            int available = port.bytesAvailable();
-            if (available > 0) {
-                int read = port.readBytes(buffer, buffer.length);
-                System.out.print(new String(buffer, 0, read));
-            }
-            try { Thread.sleep(10); } catch (InterruptedException ignored) {}
+    public void flash() throws IOException, InterruptedException {
+        try {
+            stop();
+        } catch (Exception e) {
+            log.info("stop failed during flash");
         }
-        port.closePort();
+        TimeUnit.SECONDS.sleep(2);
+        Process p = new ProcessBuilder(flashCommand)
+                .inheritIO()
+                .start();
+        int exit = p.waitFor();
+        if (exit != 0) {
+            throw new IOException("picotool stop failed: " + exit);
+        }
+        TimeUnit.SECONDS.sleep(2);
     }
 
     public void setClock() throws IOException, InterruptedException {
