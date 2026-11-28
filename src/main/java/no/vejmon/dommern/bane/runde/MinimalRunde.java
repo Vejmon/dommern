@@ -23,6 +23,7 @@ public class MinimalRunde {
 
     private Instant start = Instant.now();
     private Instant stop;
+    private Long picoMicros;
     @NonNull
     private BaneType baneType;
 
@@ -34,7 +35,10 @@ public class MinimalRunde {
         return stop.toEpochMilli() - start.toEpochMilli();
     }
 
-
+    public MinimalRunde(BaneType baneType, Long picoMicros){
+        this.baneType = baneType;
+        this.picoMicros = picoMicros;
+    }
     public static BaneType hentBaneType(int keyCode, List<BaneType> baneList) {
         return baneList.stream()
                 .filter(baneType -> baneType.getGpioPin() == keyCode)

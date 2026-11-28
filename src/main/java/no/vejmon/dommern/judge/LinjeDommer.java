@@ -64,7 +64,7 @@ public class LinjeDommer {
             kusk.setLatest(laps.getLast());
             kuskService.saveKusk(kusk);
         }
-        Runde lap = new Runde(kusk, runde.getBaneType());
+        Runde lap = new Runde(kusk, runde.getBaneType(), runde.getPicoMicros());
         laps.add(lap);
         kuskService.saveLaps(laps);
         publishLydEvent(newPB, runde.getBaneType());

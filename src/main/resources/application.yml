@@ -35,6 +35,9 @@ spring:
           starttls:
             enable: true
             required: true
+  pi4j:
+    gpio:
+      pins: [ 14, 15, 16, 17 ] # GPIO pin idintifiers
 
 logging:
   file:
@@ -52,6 +55,9 @@ pico:
 ---
 spring:
   config.activate.on-profile: pico
+  pi4j:
+    gpio:
+      pins: [ 14, 15, 16, 17 ] # GPIO pin idintifiers
 
 pico:
   picotool: /usr/local/bin/picotool

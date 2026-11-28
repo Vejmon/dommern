@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -23,8 +24,19 @@ public class PicoService {
         picotoolForce = new ArrayList<>(List.of(picotoolBin, "reboot", "-f"));
     }
 
+    public void restart() throws IOException, InterruptedException {
+        try {
+            stop();
+        } catch (Exception e) {
+            log.info("stop failed");
+        }
+        TimeUnit.SECONDS.sleep(2);
+        start();
+        TimeUnit.SECONDS.sleep(2);
+    }
+
     public void start() throws IOException, InterruptedException {
-        setClock();
+        // setClock();
         ArrayList<String> command = new ArrayList<>(picotoolForce);
         command.addLast("-a"); // a for application mode
         Process p = new ProcessBuilder(command)
@@ -85,7 +97,7 @@ public class PicoService {
         }
     }
 
-    SerialPort findPicoPort() {
+    public SerialPort findPicoPort() {
         SerialPort[] ports = SerialPort.getCommPorts();
         try {
             int retries = 5;

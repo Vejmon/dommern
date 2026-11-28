@@ -13,7 +13,7 @@ public class Pi4jConfig {
 
 
     @Bean
-    @Profile("production")
+    @Profile("pi")
     public Context pi4j(){
         return Pi4J.newContextBuilder()
                 .add(GpioDDigitalInputProvider.newInstance())
@@ -21,7 +21,7 @@ public class Pi4jConfig {
     }
 
     @Bean
-    @Profile({"test", "local"})
+    @Profile({"test"})
     public Context mockedPi4j(){
         return Pi4J.newContextBuilder()
                 .add(MockDigitalInputProvider.newInstance())
