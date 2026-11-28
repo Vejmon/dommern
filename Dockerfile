@@ -10,6 +10,10 @@ RUN picotool help
 
 COPY build/libs/*.jar app.jar
 
+RUN mkdir pico
+WORKDIR /pico
+RUN curl -LO https://github.com/Vejmon/lanesniffer/releases/latest/download/lanesniffer.uf2
+WORKDIR /
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

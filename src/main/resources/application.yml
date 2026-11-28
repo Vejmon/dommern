@@ -62,6 +62,7 @@ spring:
 
 pico:
   picotool: /usr/local/bin/picotool
+  uf2location: /pico/lanesniffer.uf2
 
 ---
 
