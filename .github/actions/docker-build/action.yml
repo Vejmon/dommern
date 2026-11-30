@@ -15,10 +15,10 @@ runs:
         password: ${{ github.token }}
 
     - name: Build and push multi-platform image
-      shell: bash
+      shell: bash # --platform linux/amd64,linux/arm64 \
       run: |
         docker buildx build \
-          --platform linux/amd64,linux/arm64 \
+          --platform linux/amd64 \
           -t ghcr.io/vejmon/dommern:${GITHUB_SHA} \
           -t ghcr.io/vejmon/dommern:latest \
           --push \
