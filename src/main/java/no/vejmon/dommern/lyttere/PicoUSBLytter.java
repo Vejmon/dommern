@@ -49,7 +49,8 @@ public class PicoUSBLytter implements Lytter {
             listen();
         } catch (Exception e){
             log.error(e.getMessage());
-            System.exit(1);
+            if (!Objects.equals(System.getenv("SPRING_PROFILES_ACTIVE"), "local"))
+                System.exit(1);
         }
     }
 
