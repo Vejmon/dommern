@@ -59,6 +59,11 @@ spring:
   pi4j:
     gpio:
       pins: [ 14, 15, 16, 17 ] # GPIO pin idintifiers
+  datasource:
+    password: ${DB_USER_PASSWORD:}
+  flyway:
+    password: ${FLYWAY_USER:}
+
 
 pico:
   picotool: /usr/local/bin/picotool
