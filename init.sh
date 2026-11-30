@@ -10,7 +10,7 @@ EOSQL
 # Switch to the new database and create users
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname dommern \
   -v flyway_pw="$FLYWAY_PASSWORD" \
-  -v api_pw="$USER_PASSWORD" <<EOSQL
+  -v api_pw="$DB_USER_PASSWORD" <<EOSQL
 CREATE USER dommern_api_flyway WITH PASSWORD :'flyway_pw';
 GRANT ALL ON SCHEMA public TO dommern_api_flyway;
 
