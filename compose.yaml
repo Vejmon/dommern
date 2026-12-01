@@ -1,6 +1,12 @@
 x-app: &baseapp
   restart: unless-stopped
   network_mode: host
+  devices:
+    - /dev/bus/usb
+    - /dev/snd
+  group_add:
+    - dialout
+    - audio
   environment:
     SPRING_PROFILES_ACTIVE: pico
     SPRING_MAIL_USERNAME: ${EMAIL_USER}
@@ -14,6 +20,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: pico
 
   pico:
     <<: *baseapp
@@ -25,8 +33,6 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: pico
-    volumes:
-      - /dev/bus/usb:/dev/bus/usb
 
   dommern:
     <<: *baseapp
@@ -36,7 +42,6 @@ services:
     image: ghcr.io/vejmon/dommern:latest
     volumes:
         - ./logs:/logs
-        - /dev/bus/usb:/dev/bus/usb
     depends_on:
       dommern-db:
         condition: service_healthy
