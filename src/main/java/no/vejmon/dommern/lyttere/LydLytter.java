@@ -7,10 +7,11 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
+import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineEvent;
-import java.io.InputStream;
+import java.net.URL;
 import java.util.List;
 
 @Slf4j
@@ -50,7 +51,9 @@ public class LydLytter {
     }
 
     private void playSound(String lydPath) {
-        try (InputStream is = getClass().getResourceAsStream(lydPath)) {
+        URL url = getClass().getResource(lydPath);
+        assert url != null;
+        try (AudioInputStream is = AudioSystem.getAudioInputStream(url)) {
             if (is == null) {
                 log.error("Sound file not found: {}", lydPath);
                 return;
@@ -63,7 +66,7 @@ public class LydLytter {
                 }
             });
 
-            clip.open(AudioSystem.getAudioInputStream(is));
+            clip.open(is);
             clip.start();
 
         } catch (Exception e) {

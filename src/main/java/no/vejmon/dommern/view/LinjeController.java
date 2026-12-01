@@ -1,16 +1,17 @@
 package no.vejmon.dommern.view;
 
 
+import no.vejmon.dommern.bane.BaneType;
 import no.vejmon.dommern.bane.kusk.Kusk;
+import no.vejmon.dommern.bane.runde.MinimalRunde;
 import no.vejmon.dommern.judge.LinjeDommer;
+import no.vejmon.dommern.judge.NyRundeEvent;
 import no.vejmon.dommern.judge.OnKuskerChangedEvent;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -23,10 +24,14 @@ public class LinjeController {
 
     private final LinjeDommer linjeDommer;
     private static SseEmitter emitter;
+    private final ApplicationEventPublisher publisher;
+    private final List<BaneType> baneList;
 
-    @Autowired
-    public LinjeController(LinjeDommer linjeDommer) {
+
+    public LinjeController(LinjeDommer linjeDommer, ApplicationEventPublisher publisher, List<BaneType> baneList) {
         this.linjeDommer = linjeDommer;
+        this.publisher = publisher;
+        this.baneList = baneList;
         registerEmitter();
     }
 
@@ -68,6 +73,15 @@ public class LinjeController {
         emitter = new SseEmitter(Long.MAX_VALUE);
         emitter.onError(e -> emitter = null);
         emitter.onTimeout(() -> emitter = null);
+    }
+
+    @GetMapping("/bane/{bane}")
+    public @ResponseBody void registerLap(@PathVariable Integer bane) {
+        for (BaneType baneType: baneList){
+            if (baneType.getGpioPin().equals(bane)) {
+                publisher.publishEvent(new NyRundeEvent(this, new MinimalRunde(baneType, 0L)));
+            }
+        }
     }
 
     @EventListener
