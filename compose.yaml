@@ -1,14 +1,19 @@
 x-app: &baseapp
   restart: unless-stopped
   network_mode: host
+  privileged: true
   devices:
     - /dev/bus/usb
-    - /dev/snd
   group_add:
     - dialout
-    - audio
+  volumes:
+    - /dev/bus/usb:/dev/bus/usb
+    - ${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse
   environment:
+    PULSE_SERVER: unix:/${XDG_RUNTIME_DIR}/pulse/native
     SPRING_PROFILES_ACTIVE: pico
+    PICO_UF2LOCATION: /pico/lanesniffer.uf2
+    PICO_PICOTOOL: /usr/local/bin/picotool
     SPRING_MAIL_USERNAME: ${EMAIL_USER}
     SPRING_MAIL_PASSWORD: ${EMAIL_PW}
 
@@ -21,18 +26,18 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: pico
+      SPRING_PROFILES_ACTIVE: local
+      PULSE_SERVER: unix:/${XDG_RUNTIME_DIR}/pulse/native
+      PICO_UF2LOCATION: /pico/lanesniffer.uf2
+      PICO_PICOTOOL: /usr/local/bin/picotool
 
   pico:
     <<: *baseapp
-    privileged: true
     container_name: pico
     build: .
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      SPRING_PROFILES_ACTIVE: pico
 
   dommern:
     <<: *baseapp
@@ -42,6 +47,8 @@ services:
     image: ghcr.io/vejmon/dommern:latest
     volumes:
         - ./logs:/logs
+        - /dev/bus/usb:/dev/bus/usb
+        - ${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse
     depends_on:
       dommern-db:
         condition: service_healthy
@@ -51,9 +58,9 @@ services:
     platform: linux/amd64
     image: 'postgres:17.4'
     environment:
-      - 'POSTGRES_DB=dommern'
-      - 'POSTGRES_PASSWORD=password'
-      - 'POSTGRES_USER=user'
+      POSTGRES_DB: ${POSTGRES_DB:-dommern}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_USER: ${POSTGRES_USER:-user}
     network_mode: host
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
