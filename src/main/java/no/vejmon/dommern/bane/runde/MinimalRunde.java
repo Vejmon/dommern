@@ -21,9 +21,10 @@ public class MinimalRunde {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    private Instant start = Instant.now();
-    private Instant stop;
-    private Long picoMicros;
+    private Instant created = Instant.now();
+    // Long provided by pico2
+    private Long start;
+    private Long stop;
     @NonNull
     private BaneType baneType;
 
@@ -31,14 +32,20 @@ public class MinimalRunde {
     private Long tid;
 
     public Long getTid(){
-        if (stop == null) return start.toEpochMilli() - Instant.EPOCH.toEpochMilli();
-        return stop.toEpochMilli() - start.toEpochMilli();
+        if (stop == null) return null;
+        return stop - start;
+    }
+
+    public Long getStartMillis(){
+        if (start == null) return null;
+        return start / 1000;
     }
 
     public MinimalRunde(BaneType baneType, Long picoMicros){
         this.baneType = baneType;
-        this.picoMicros = picoMicros;
+        this.start = picoMicros;
     }
+
     public static BaneType hentBaneType(int keyCode, List<BaneType> baneList) {
         return baneList.stream()
                 .filter(baneType -> baneType.getGpioPin() == keyCode)

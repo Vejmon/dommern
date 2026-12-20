@@ -1,2 +1,6 @@
 ALTER TABLE runde
-    ADD COLUMN pico_micros BIGINT;
+    DROP COLUMN stop,
+    DROP COLUMN start,
+    ADD COLUMN stop BIGINT,
+    ADD COLUMN start BIGINT,
+    ADD COLUMN created TIMESTAMP;

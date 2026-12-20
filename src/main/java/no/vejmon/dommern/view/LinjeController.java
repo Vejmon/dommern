@@ -79,7 +79,7 @@ public class LinjeController {
     public @ResponseBody void registerLap(@PathVariable Integer bane) {
         for (BaneType baneType: baneList){
             if (baneType.getGpioPin().equals(bane)) {
-                publisher.publishEvent(new NyRundeEvent(this, new MinimalRunde(baneType, 0L)));
+                publisher.publishEvent(new NyRundeEvent(this, new MinimalRunde(baneType, System.nanoTime() / 1000)));
             }
         }
     }

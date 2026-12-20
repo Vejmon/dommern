@@ -48,6 +48,17 @@ public class LinjeDommer {
         kusker.add(kuskService.initKusk(BaneType.BESTEFAR_BANEN));
     }
 
+    static void setStop(MinimalRunde newRunde, Runde previosRunde){
+        Long picoRelative = (newRunde.getStartMillis() - previosRunde.getStartMillis());
+        Long machineRelative = newRunde.getCreated().toEpochMilli() - previosRunde.getCreated().toEpochMilli();
+        if (machineRelative >= picoRelative - 50 || machineRelative <= picoRelative + 50) {
+            previosRunde.setStop(newRunde.getStart());
+        } else {
+            previosRunde.setStop(Long.MAX_VALUE);
+        }
+
+    }
+
     @EventListener
     @Async
     public void handleNewRound(NyRundeEvent nyRundeEvent){
@@ -59,12 +70,12 @@ public class LinjeDommer {
         List<Runde> laps = kuskService.findLastRunde(kusk);
         boolean newPB = false;
         if (!laps.isEmpty()) {
-            laps.getLast().setStop(runde.getStart());
+            setStop(runde, laps.getLast());
             newPB = kusk.setPersonalBest(laps.getLast());
             kusk.setLatest(laps.getLast());
             kuskService.saveKusk(kusk);
         }
-        Runde lap = new Runde(kusk, runde.getBaneType(), runde.getPicoMicros());
+        Runde lap = new Runde(kusk, runde.getBaneType(), runde.getStart());
         laps.add(lap);
         kuskService.saveLaps(laps);
         publishLydEvent(newPB, runde.getBaneType());

@@ -34,6 +34,6 @@ public class Runde extends MinimalRunde {
     public Runde(@NonNull Kusk kusk, @NonNull BaneType baneType, Long picoMicros) {
         super(baneType);
         this.kusk = kusk;
-        this.setPicoMicros(picoMicros);
+        this.setStart(picoMicros);
     }
 }
