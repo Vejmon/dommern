@@ -1,7 +1,7 @@
 vue
 <!-- src/components/RundePage.vue -->
 <script setup>
-import { formatMs } from "@/utils/api.js";
+import { formatMicros } from "@/utils/api.js";
 import { ref, computed, watch } from "vue";
 
 const props = defineProps({
@@ -74,7 +74,7 @@ const deleteRunde = async (runde) => {
     <h2 class="flex w-full justify-center text-4xl">-- Runder-- </h2>
     <div v-for="runde in rundePage?._embedded?.rundes" :key="runde.id">
       <div :class="`bane-${runde.baneType} text-3xl w-full justify-between flex flex-row gap-6`">
-        <div>tid: {{ formatMs(runde.tid) }}</div>
+        <div>tid: {{ formatMicros(runde.tid) }}</div>
         <button type="button" class="ring-2 px-2 hover:cursor-pointer" @click.stop="deleteRunde(runde)">
           X
         </button>

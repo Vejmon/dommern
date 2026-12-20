@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type {Kusk} from '@/types/Kusk.ts';
 import {onMounted, onUnmounted, ref} from "vue";
-import {formatMs} from "@/utils/api";
+import {formatMicros} from "@/utils/api";
 import {useRoute} from "vue-router";
 import router from "@/router";
 
@@ -55,11 +55,11 @@ const baneInitials = (bane: string) => {
             <div class="flex lg:flex-row flex-col lg:gap-7 justify-between lg:items-end lg:min-h-25">
               <div class="flex flex-row gap-6 truncate justify-between lg:justify-start lg:text-8xl lg:w-3/5">
                 <div>Tid: </div>
-                <div>{{ formatMs(kusk.latest?.tid) }} </div>
+                <div>{{ formatMicros(kusk.latest?.tid) }} </div>
               </div>
               <div v-if="kusk.personalBest?.tid" class="flex flex-row gap-6 justify-between lg:justify-start lg:text-7xl lg:w-2/5">
                 <div>PB: </div>
-                <div>{{ formatMs(kusk.personalBest?.tid) }}</div>
+                <div>{{ formatMicros(kusk.personalBest?.tid) }}</div>
               </div>
             </div>
           </div>
