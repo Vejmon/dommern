@@ -4,6 +4,7 @@ import no.vejmon.dommern.bane.BaneType;
 import no.vejmon.dommern.bane.runde.Runde;
 import no.vejmon.dommern.bane.runde.RundeRepository;
 import no.vejmon.dommern.judge.NyKuskEvent;
+import no.vejmon.dommern.judge.RefreshKusks;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -62,5 +63,26 @@ public class KuskService {
     }
     public Kusk findById(UUID id){
         return kuskRepository.findById(id).orElseThrow();
+    }
+
+
+    public void scrapAllRunder(UUID kuskid){
+        Kusk kusk = kuskRepository.findById(kuskid).orElseThrow();
+        kusk.setPersonalBest(null);
+        kusk.setLatest(null);
+        kusk.getRunder().clear();
+        kuskRepository.saveAndFlush(kusk);
+        publisher.publishEvent(new RefreshKusks(this));
+    }
+
+    public void scrapAllRunder() {
+        List<Kusk> kusks = kuskRepository.findAll();
+        kusks.forEach(kusk -> {
+            kusk.setPersonalBest(null);
+            kusk.setLatest(null);
+            kusk.getRunder().clear();
+        });
+        kuskRepository.saveAllAndFlush(kusks);
+        publisher.publishEvent(new RefreshKusks(this));
     }
 }

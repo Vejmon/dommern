@@ -3,6 +3,8 @@ package no.vejmon.dommern.lyttere;
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortEvent;
 import com.fazecast.jSerialComm.SerialPortMessageListener;
+import jakarta.annotation.PreDestroy;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import no.vejmon.dommern.bane.BaneType;
 import no.vejmon.dommern.bane.runde.MinimalRunde;
@@ -17,10 +19,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 
 @Component
 @Slf4j
 @Profile({"local", "pico"}) // used when run on a computer in conjunction with a raspberry pico board
+@Getter
 public class PicoUSBLytter implements Lytter {
 
     private final PicoService picoService;
@@ -28,12 +33,15 @@ public class PicoUSBLytter implements Lytter {
     private final ApplicationEventPublisher publisher;
     @Value("${pico.uf2location:}")
     private String uf2Location;
+    private CountDownLatch stopLatch;
+    private UUID currentFlash;
 
 
     public PicoUSBLytter(PicoService picoService, List<BaneType> baneList, ApplicationEventPublisher publisher) {
         this.picoService = picoService;
         this.baneList = baneList;
         this.publisher = publisher;
+        this.currentFlash = UUID.randomUUID();
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -56,6 +64,8 @@ public class PicoUSBLytter implements Lytter {
 
 
     public void listen() {
+        this.currentFlash = UUID.randomUUID();
+        this.stopLatch = new CountDownLatch(1);
         SerialPort port = picoService.findPicoPort();
         port.setBaudRate(115200);
         port.setNumDataBits(8);
@@ -66,7 +76,6 @@ public class PicoUSBLytter implements Lytter {
         // byte[] delimiter = { (byte) 0x0D, (byte) 0x0A }; // e.g. CRLF
         byte[] delimiter = { '\r', '\n' };
         boolean delimiterIsEnd = true;
-
         port.addDataListener(new SerialPortMessageListener() {
             @Override
             public int getListeningEvents() {
@@ -92,18 +101,33 @@ public class PicoUSBLytter implements Lytter {
                     for (BaneType banetype: baneList){
                         if (Objects.equals(banetype.getGpioPin(), pin)){
                             MinimalRunde runde = new MinimalRunde(banetype, time);
-                            publisher.publishEvent(new NyRundeEvent(this, runde));
+                            publisher.publishEvent(new NyRundeEvent(this, runde, currentFlash));
                         }
                     }
                 }
             }
         });
 
-        // Keep the calling thread alive (or block on a latch)
-        try { Thread.currentThread().join(); } catch (InterruptedException ignored) {}
+        try { stopLatch.await(); } catch (InterruptedException ignored) {}
+
         log.info("Shutting down picolistener");
         port.removeDataListener();
         port.closePort();
+
+    }
+
+    @EventListener
+    public void picoUSBEvents(PicoUSBEvent event) {
+        if (event.getType() == PicoUSBEvent.PicoUSBEventType.STOP)
+            stop();
+        else if (event.getType() == PicoUSBEvent.PicoUSBEventType.LISTEN)
+            listen();
+    }
+
+
+    @PreDestroy
+    public void stop() {
+        stopLatch.countDown();
     }
 
 

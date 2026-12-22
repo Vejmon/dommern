@@ -10,6 +10,7 @@ import no.vejmon.dommern.bane.laup.Laup;
 import no.vejmon.dommern.bane.runde.Runde;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,8 +45,7 @@ public class Kusk {
     @JsonIgnore
     private Laup laup;
 
-    @OneToMany(mappedBy = "kusk", orphanRemoval = true, fetch = FetchType.LAZY)
-    @JsonIgnore
+    @OneToMany(mappedBy = "kusk", orphanRemoval = true, fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<Runde> runder = new ArrayList<>();
 
     public Kusk(String name, @NonNull BaneType currentBane) {
@@ -56,8 +56,16 @@ public class Kusk {
     @Transient
     private Runde latest;
 
-    @OneToOne
+    @Transient
     private Runde personalBest;
+
+    public Runde getPersonalBest() {
+        if (personalBest != null) return personalBest;
+        return runder.stream()
+                .filter(r -> r.getTid() != null)
+                .min(Comparator.comparing(Runde::getTid))
+                .orElse(null);
+    }
 
     public void declarePersonalBest(Runde runde){
         this.personalBest = runde;

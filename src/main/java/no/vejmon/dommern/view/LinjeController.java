@@ -51,7 +51,7 @@ public class LinjeController {
     public synchronized void emitToCurrent() throws IOException {
         if (emitter == null) return;
         try {
-            emitter.send(SseEmitter.event().data(linjeDommer.getKusker()));
+            emitter.send(SseEmitter.event().data(linjeDommer.getKuskerAsDto()));
         } catch (AsyncRequestNotUsableException e) {
             emitter = null;
         }

@@ -28,16 +28,17 @@ public class RundeRepositoryEventHandler {
     @Transactional
     public void handleRundeDelete(Runde runde) {
         Kusk kusk = runde.getKusk();
-        if (kusk != null && kusk.getPersonalBest() != null
-                && kusk.getPersonalBest().getId().equals(runde.getId())) {
+        if (kusk != null && kusk.getPersonalBest() != null && kusk.getPersonalBest().getId().equals(runde.getId())) {
             kusk.getRunder().stream()
                     .filter(r ->
                             r.getTid() != null && !r.getId().equals(kusk.getPersonalBest().getId())
                     )
                     .min(Comparator.comparingLong(MinimalRunde::getTid))
                     .ifPresentOrElse(kusk::declarePersonalBest, () -> kusk.declarePersonalBest(null));
-            kuskRepository.saveAndFlush(kusk);
         }
+        kusk.getRunder().remove(runde);
+        kuskRepository.saveAndFlush(kusk);
+        // TODO: perhaps delete a runde from the perspective of a kusk instead.
     }
 
     @HandleAfterDelete

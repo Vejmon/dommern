@@ -3,7 +3,9 @@ package no.vejmon.dommern.pico;
 import com.fazecast.jSerialComm.SerialPort;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import no.vejmon.dommern.lyttere.PicoUSBEvent;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -21,6 +23,12 @@ public class PicoService {
     private String uf2Location;
     private List<String> flashCommand;
     private List<String> picotoolForce;
+    private final ApplicationEventPublisher publisher;
+
+    public PicoService(ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
+    }
+
 
     @PostConstruct
     public void init() {
@@ -80,6 +88,14 @@ public class PicoService {
             throw new IOException("picotool stop failed: " + exit);
         }
         TimeUnit.SECONDS.sleep(2);
+    }
+
+    public void restartListener() throws IOException, InterruptedException {
+        publisher.publishEvent(new PicoUSBEvent(PicoUSBEvent.PicoUSBEventType.STOP));
+        TimeUnit.SECONDS.sleep(2);
+        flash();
+        TimeUnit.SECONDS.sleep(2);
+        publisher.publishEvent(new PicoUSBEvent(PicoUSBEvent.PicoUSBEventType.LISTEN));
     }
 
     public void setClock() throws IOException, InterruptedException {

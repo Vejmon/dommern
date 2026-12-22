@@ -15,28 +15,34 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Getter
 @Service
 public class LinjeDommer {
 
     private final List<Kusk> kusker = new ArrayList<>();
-
     @Getter(AccessLevel.NONE)
     private final KuskService kuskService;
     @Getter(AccessLevel.NONE)
     private final ApplicationEventPublisher publisher;
+    private UUID currentFlash;
+    private final TransactionTemplate txTemplate;
+
 
     private Laup laup = null;
 
     public LinjeDommer(KuskService kuskService,
-                       ApplicationEventPublisher publisher) {
+                       ApplicationEventPublisher publisher,
+                       TransactionTemplate txTemplate) {
         this.kuskService = kuskService;
         this.publisher = publisher;
+        this.txTemplate = txTemplate;
     }
 
     @PostConstruct
@@ -46,17 +52,6 @@ public class LinjeDommer {
         kusker.add(kuskService.initKusk(BaneType.FRODE_SPESIAL));
         kusker.add(kuskService.initKusk(BaneType.UTEN_NAVN));
         kusker.add(kuskService.initKusk(BaneType.BESTEFAR_BANEN));
-    }
-
-    static void setStop(MinimalRunde newRunde, Runde previosRunde){
-        Long picoRelative = (newRunde.getStartMillis() - previosRunde.getStartMillis());
-        Long machineRelative = newRunde.getCreated().toEpochMilli() - previosRunde.getCreated().toEpochMilli();
-        if (machineRelative >= picoRelative - 50 || machineRelative <= picoRelative + 50) {
-            previosRunde.setStop(newRunde.getStart());
-        } else {
-            previosRunde.setStop(Long.MAX_VALUE);
-        }
-
     }
 
     @EventListener
@@ -69,8 +64,22 @@ public class LinjeDommer {
 
         List<Runde> laps = kuskService.findLastRunde(kusk);
         boolean newPB = false;
+        // publish flash if sucesfull instead!
+        // check if within minimal second req, request new flash on third racer not withing spec
+        // alternatively keep an in-memory account of which track has seen which 'currentflash' last
+        // restart all tracks if new flash, or unrecognized flash
+        if (this.currentFlash == null || !this.currentFlash.equals(nyRundeEvent.getCurrentFlash())) {
+            currentFlash = nyRundeEvent.getCurrentFlash();
+            kusker.forEach(kusk1 -> {
+                if (kusk1.getLatest() != null)
+                    kusk1.getLatest().setStart(runde.getStart() - 60_000_000 * 3);
+            });
+            notifyKuskerChanged();
+            publishLydEvent(newPB, runde.getBaneType());
+            return;
+        }
         if (!laps.isEmpty()) {
-            setStop(runde, laps.getLast());
+            laps.getLast().setStop(runde.getStart());
             newPB = kusk.setPersonalBest(laps.getLast());
             kusk.setLatest(laps.getLast());
             kuskService.saveKusk(kusk);
@@ -122,9 +131,39 @@ public class LinjeDommer {
         notifyKuskerChanged();
     }
 
+    @EventListener
+    @Async
+    public void handlerefreshKusks(RefreshKusks refreshEvent){
+        kusker.replaceAll(kusk -> kuskService.findById(kusk.getId()));
+        notifyKuskerChanged();
+    }
 
-    private void notifyKuskerChanged() {
-    publisher.publishEvent(new OnKuskerChangedEvent(this, List.copyOf(kusker)));
+
+        private void notifyKuskerChanged() {
+        publisher.publishEvent(new OnKuskerChangedEvent(this, List.copyOf(kusker)));
+    }
+
+    public List<KuskDto> getKuskerAsDto() {
+        return txTemplate.execute(status ->
+                kusker.stream().map(KuskDto::from).toList()
+        );
+    }
+
+    public record KuskDto(UUID id, String name, BaneType currentBane, List<RundeDto> runder, RundeDto personalBest) {
+        public static KuskDto from(Kusk k) {
+            return new KuskDto(
+                    k.getId(),
+                    k.getName(),
+                    k.getCurrentBane(),
+                    k.getRunder().stream().map(RundeDto::from).toList(),  // forces load
+                    k.getPersonalBest() != null ? RundeDto.from(k.getPersonalBest()) : null
+            );
+        }
+    }
+    public record RundeDto(UUID id, Long tid) {
+        public static RundeDto from(Runde r) {
+            return new RundeDto(r.getId(), r.getTid());
+        }
     }
 
 }

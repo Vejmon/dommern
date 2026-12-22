@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -30,6 +31,9 @@ public class LinjeDommerTest {
     @Mock
     private ApplicationEventPublisher publisher;
 
+    @Mock
+    private TransactionTemplate txTemplate;
+
     private LinjeDommer linjeDommer;
 
     @BeforeEach
@@ -40,7 +44,7 @@ public class LinjeDommerTest {
                     return new Kusk(baneType.name(), baneType);
                 });
 
-        linjeDommer = new LinjeDommer(kuskService, publisher);
+        linjeDommer = new LinjeDommer(kuskService, publisher, txTemplate);
         linjeDommer.init();
 
     }
