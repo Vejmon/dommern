@@ -75,8 +75,9 @@ public class Kusk {
     }
 
     public boolean setPersonalBest(Runde personalBest) {
-        if (personalBest == null || personalBest.getTid() == null) return false;
-        if (this.personalBest == null || (this.personalBest.getTid() > personalBest.getTid())){
+        if (personalBest == null || personalBest.getTid() == null)
+            return false;
+        else if (this.getPersonalBest() == null || (this.getPersonalBest().getTid() > personalBest.getTid())){
             this.personalBest = personalBest;
             return true;
         }

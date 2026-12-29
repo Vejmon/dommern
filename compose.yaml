@@ -54,7 +54,7 @@ services:
         condition: service_healthy
 
   db: &basedb
-    container_name: dommern-db
+    container_name: db
     platform: linux/amd64
     image: 'postgres:17.4'
     environment:
