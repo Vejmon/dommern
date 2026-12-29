@@ -7,6 +7,7 @@ import no.vejmon.dommern.bane.runde.MinimalRunde;
 import no.vejmon.dommern.judge.LinjeDommer;
 import no.vejmon.dommern.judge.NyRundeEvent;
 import no.vejmon.dommern.judge.OnKuskerChangedEvent;
+import no.vejmon.dommern.lyttere.PicoFlashEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
@@ -17,6 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/linje")
@@ -26,6 +28,7 @@ public class LinjeController {
     private static SseEmitter emitter;
     private final ApplicationEventPublisher publisher;
     private final List<BaneType> baneList;
+    private UUID currentFlash;
 
 
     public LinjeController(LinjeDommer linjeDommer, ApplicationEventPublisher publisher, List<BaneType> baneList) {
@@ -79,7 +82,7 @@ public class LinjeController {
     public @ResponseBody void registerLap(@PathVariable Integer bane) {
         for (BaneType baneType: baneList){
             if (baneType.getGpioPin().equals(bane)) {
-                publisher.publishEvent(new NyRundeEvent(this, new MinimalRunde(baneType, System.nanoTime() / 1000)));
+                publisher.publishEvent(new NyRundeEvent(this, new MinimalRunde(baneType, System.nanoTime() / 1000), this.currentFlash));
             }
         }
     }
@@ -89,5 +92,12 @@ public class LinjeController {
     public void handleKuskerChangedEvent(OnKuskerChangedEvent event) throws IOException {
         emitToCurrent(event.getKusker());
     }
+
+    @EventListener
+    @Async
+    public void newFlash(PicoFlashEvent event) {
+        this.currentFlash = event.getCurrentFlash();
+    }
+
 
 }

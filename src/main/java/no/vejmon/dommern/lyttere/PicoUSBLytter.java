@@ -54,17 +54,19 @@ public class PicoUSBLytter implements Lytter {
                 picoService.flash();
 
             log.info("Attaching listener");
-            listen();
         } catch (Exception e){
             log.error(e.getMessage());
             if (!Objects.equals(System.getenv("SPRING_PROFILES_ACTIVE"), "local"))
                 System.exit(1);
+
+            log.info("Failed to attach listener, faking a flash");
+            publishNewFlash();
         }
     }
 
 
     public void listen() {
-        this.currentFlash = UUID.randomUUID();
+        publishNewFlash();
         this.stopLatch = new CountDownLatch(1);
         SerialPort port = picoService.findPicoPort();
         port.setBaudRate(115200);
@@ -124,6 +126,10 @@ public class PicoUSBLytter implements Lytter {
             listen();
     }
 
+    private void publishNewFlash(){
+        this.currentFlash = UUID.randomUUID();
+        publisher.publishEvent(new PicoFlashEvent(this, currentFlash));
+    }
 
     @PreDestroy
     public void stop() {

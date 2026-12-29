@@ -54,6 +54,9 @@ public class Kusk {
     }
 
     @Transient
+    private UUID currentFlash;
+
+    @Transient
     private Runde latest;
 
     @Transient

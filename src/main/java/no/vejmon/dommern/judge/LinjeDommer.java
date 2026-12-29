@@ -31,7 +31,6 @@ public class LinjeDommer {
     private final KuskService kuskService;
     @Getter(AccessLevel.NONE)
     private final ApplicationEventPublisher publisher;
-    private UUID currentFlash;
     private final TransactionTemplate txTemplate;
 
 
@@ -57,37 +56,34 @@ public class LinjeDommer {
     @EventListener
     @Async
     public void handleNewRound(NyRundeEvent nyRundeEvent){
-        MinimalRunde runde = nyRundeEvent.getRunde();
+        MinimalRunde nyrunde = nyRundeEvent.getRunde();
         Kusk kusk = kusker.stream().filter(k ->
                 k.getCurrentBane() == nyRundeEvent.getRunde().getBaneType()
         ).findFirst().orElseThrow();
 
         List<Runde> laps = kuskService.findLastRunde(kusk);
         boolean newPB = false;
-        // publish flash if sucesfull instead!
-        // check if within minimal second req, request new flash on third racer not withing spec
-        // alternatively keep an in-memory account of which track has seen which 'currentflash' last
-        // restart all tracks if new flash, or unrecognized flash
-        if (this.currentFlash == null || !this.currentFlash.equals(nyRundeEvent.getCurrentFlash())) {
-            currentFlash = nyRundeEvent.getCurrentFlash();
-            kusker.forEach(kusk1 -> {
-                if (kusk1.getLatest() != null)
-                    kusk1.getLatest().setStart(runde.getStart() - 60_000_000 * 3);
-            });
-            notifyKuskerChanged();
-            publishLydEvent(newPB, runde.getBaneType());
-            return;
+        // all active kusks store which flash they last saw, without storing it in db!
+        if (kusk.getCurrentFlash() == null || !kusk.getCurrentFlash().equals(nyRundeEvent.getCurrentFlash())) {
+            kusk.setCurrentFlash(nyRundeEvent.getCurrentFlash());
+            if (!laps.isEmpty()) { // throw away last lap if currentFlash is unrecognized!
+                laps.getLast().setStart(nyrunde.getStart());
+                kuskService.saveLaps(laps);
+                return;
+            }
         }
-        if (!laps.isEmpty()) {
-            laps.getLast().setStop(runde.getStart());
-            newPB = kusk.setPersonalBest(laps.getLast());
-            kusk.setLatest(laps.getLast());
-            kuskService.saveKusk(kusk);
+        else {
+            if (!laps.isEmpty()) {
+                laps.getLast().setStop(nyrunde.getStart());
+                newPB = kusk.setPersonalBest(laps.getLast());
+                kusk.setLatest(laps.getLast());
+                kuskService.saveKusk(kusk);
+            }
         }
-        Runde lap = new Runde(kusk, runde.getBaneType(), runde.getStart());
+        Runde lap = new Runde(kusk, nyrunde.getBaneType(), nyrunde.getStart());
         laps.add(lap);
         kuskService.saveLaps(laps);
-        publishLydEvent(newPB, runde.getBaneType());
+        publishLydEvent(newPB, nyrunde.getBaneType());
         notifyKuskerChanged();
 
     }
