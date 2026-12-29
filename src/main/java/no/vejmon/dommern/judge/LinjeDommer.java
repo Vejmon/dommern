@@ -9,6 +9,7 @@ import no.vejmon.dommern.bane.kusk.KuskService;
 import no.vejmon.dommern.bane.laup.Laup;
 import no.vejmon.dommern.bane.runde.MinimalRunde;
 import no.vejmon.dommern.bane.runde.Runde;
+import no.vejmon.dommern.bane.runde.RundeRepository;
 import no.vejmon.dommern.lyttere.Lyd;
 import no.vejmon.dommern.lyttere.LydType;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,13 +36,16 @@ public class LinjeDommer {
 
 
     private Laup laup = null;
+    private final RundeRepository rundeRepository;
 
     public LinjeDommer(KuskService kuskService,
                        ApplicationEventPublisher publisher,
-                       TransactionTemplate txTemplate) {
+                       TransactionTemplate txTemplate,
+                       RundeRepository rundeRepository) {
         this.kuskService = kuskService;
         this.publisher = publisher;
         this.txTemplate = txTemplate;
+        this.rundeRepository = rundeRepository;
     }
 
     @PostConstruct
@@ -66,9 +70,10 @@ public class LinjeDommer {
         // all active kusks store which flash they last saw, without storing it in db!
         if (kusk.getCurrentFlash() == null || !kusk.getCurrentFlash().equals(nyRundeEvent.getCurrentFlash())) {
             kusk.setCurrentFlash(nyRundeEvent.getCurrentFlash());
-            if (!laps.isEmpty()) { // throw away last lap if currentFlash is unrecognized!
-                laps.getLast().setStart(nyrunde.getStart());
-                kuskService.saveLaps(laps);
+            // TODO: rework to use kusk.getlatest instead, only searches for last once for each kusk, store changes to THAT runde.
+            if (kusk.getLatest() != null) {
+                kusk.getLatest().setStart(nyrunde.getStart());
+                rundeRepository.save(kusk.getLatest());
                 return;
             }
         }

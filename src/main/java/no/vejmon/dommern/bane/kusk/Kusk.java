@@ -70,6 +70,14 @@ public class Kusk {
                 .orElse(null);
     }
 
+    public Runde getLatest() {
+        if (latest != null) return latest;
+        return runder.stream()
+                .min(Comparator.comparing(Runde::getCreated))
+                .orElse(null);
+    }
+
+
     public void declarePersonalBest(Runde runde){
         this.personalBest = runde;
     }
