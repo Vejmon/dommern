@@ -48,7 +48,6 @@ public class PicoService {
     }
 
     public void start() throws IOException, InterruptedException {
-        // setClock(); TODO: attempt to implement sollution with only machine clock from pico2
         ArrayList<String> command = new ArrayList<>(picotoolForce);
         command.addLast("-a"); // a for application mode
         Process p = new ProcessBuilder(command)
