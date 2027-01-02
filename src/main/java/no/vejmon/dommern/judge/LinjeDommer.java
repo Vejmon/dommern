@@ -65,31 +65,33 @@ public class LinjeDommer {
                 k.getCurrentBane() == nyRundeEvent.getRunde().getBaneType()
         ).findFirst().orElseThrow();
 
-        List<Runde> laps = kuskService.findLastRunde(kusk);
+        Runde lastRunde = kusk.getLatest();
         boolean newPB = false;
         // all active kusks store which flash they last saw, without storing it in db!
-        if (kusk.getCurrentFlash() == null || !kusk.getCurrentFlash().equals(nyRundeEvent.getCurrentFlash())) {
+        if (lastRunde == null){
             kusk.setCurrentFlash(nyRundeEvent.getCurrentFlash());
-            // TODO: rework to use kusk.getlatest instead, only searches for last once for each kusk, store changes to THAT runde.
-            if (kusk.getLatest() != null) {
-                kusk.getLatest().setStart(nyrunde.getStart());
-                rundeRepository.save(kusk.getLatest());
-                return;
-            }
+            Runde nyRunde = new Runde(kusk, nyrunde.getBaneType(),nyrunde.getStart());
+            kusk.setLatest(nyRunde);
+            rundeRepository.save(nyRunde);
         }
+        else if (kusk.getCurrentFlash() == null || !kusk.getCurrentFlash().equals(nyRundeEvent.getCurrentFlash())) {
+            kusk.setCurrentFlash(nyRundeEvent.getCurrentFlash());
+            lastRunde.setStart(nyrunde.getStart());
+            rundeRepository.save(lastRunde);
+        }
+        // Kusks latest lap is not null and the currentFlash is recognized.
+        // todo: kusk may have to store both latest, completed and personal best? augh.
         else {
-            if (!laps.isEmpty()) {
-                laps.getLast().setStop(nyrunde.getStart());
-                newPB = kusk.setPersonalBest(laps.getLast());
-                kusk.setLatest(laps.getLast());
-                kuskService.saveKusk(kusk);
-            }
+            Runde nyRunde = new Runde(kusk, nyrunde.getBaneType(),nyrunde.getStart());
+
+            lastRunde.setStop(nyRunde.getStart());
+            rundeRepository.save(lastRunde);
+            rundeRepository.save(nyRunde);
+
+            rundeRepository.flush();
+            publishLydEvent(newPB, nyrunde.getBaneType());
+            notifyKuskerChanged();
         }
-        Runde lap = new Runde(kusk, nyrunde.getBaneType(), nyrunde.getStart());
-        laps.add(lap);
-        kuskService.saveLaps(laps);
-        publishLydEvent(newPB, nyrunde.getBaneType());
-        notifyKuskerChanged();
 
     }
 
